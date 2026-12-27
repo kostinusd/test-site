@@ -8,7 +8,7 @@
       name="description"
       content="Ателье Недвижимости — премиальная недвижимость в Москве и Подмосковье: квартиры, пентхаусы, загородные дома и коммерция. Демонстрационный сайт-визитка."
     />
-    <meta name="theme-color" content="#f6f1e8" />
+    <meta name="theme-color" content="#07080C" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,7 +19,8 @@
       (function () {
         try {
           var t = localStorage.getItem('atelier-theme');
-          if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          // Cinematic dark theme by default; light only if the visitor chose it.
+          if (t !== 'light') {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}

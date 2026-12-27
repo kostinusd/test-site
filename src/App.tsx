@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { HeroArt, PropertyArt } from './Art'
 import { categories, formatPrice, properties } from './data'
 import type { Category, Property } from './data'
+import { CountUp, ExplosionCanvas, HeroParticles, explodeFromElement } from './effects'
 
 type Theme = 'light' | 'dark'
 
@@ -218,14 +219,15 @@ function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
 
 /* ---------------- Hero ---------------- */
 
-function Hero() {
+function Hero({ onBoom }: { onBoom?: () => void }) {
   const metrics = [
-    { value: '240+', label: 'объектов в базе' },
-    { value: '14', label: 'лет на рынке' },
-    { value: '1 100', label: 'закрытых сделок' },
+    { to: 240, suffix: '+', label: 'объектов в базе' },
+    { to: 14, suffix: '', label: 'лет на рынке' },
+    { to: 1100, suffix: '', label: 'закрытых сделок' },
   ]
   return (
     <section id="top" className="relative overflow-hidden">
+      <HeroParticles />
       <div
         className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full opacity-60 blur-3xl"
         style={{ background: 'radial-gradient(circle, var(--accent-soft), transparent 70%)' }}
@@ -235,7 +237,7 @@ function Hero() {
         <div className="hero-rise">
           <p className="eyebrow">Премиальная недвижимость · Москва</p>
           <h1 className="font-display mt-6 text-[2.9rem] font-medium leading-[0.98] tracking-tight sm:text-6xl lg:text-[4.6rem]">
-            Дома, в которых <em className="italic text-accent">хочется</em> остаться
+            Дома, в которых <em className="text-shimmer italic">хочется</em> остаться
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
             Подбираем квартиры, пентхаусы, загородные резиденции и коммерческие особняки — с проверкой документов,
@@ -248,19 +250,31 @@ function Hero() {
             <a href="#contact" className="btn btn-ghost">
               Записаться на просмотр
             </a>
+            <button
+              type="button"
+              className="btn btn-boom"
+              onClick={(e) => {
+                explodeFromElement(e.currentTarget)
+                onBoom?.()
+              }}
+            >
+              <span className="boom-icon" aria-hidden="true">💥</span> Запустить взрыв
+            </button>
           </div>
           <dl className="mt-12 grid max-w-xl grid-cols-3 gap-4 border-t border-line pt-7">
             {metrics.map((m) => (
               <div key={m.label}>
                 <dt className="sr-only">{m.label}</dt>
-                <dd className="font-display text-4xl font-semibold leading-none sm:text-5xl">{m.value}</dd>
+                <dd className="font-display text-4xl font-semibold leading-none sm:text-5xl"><CountUp to={m.to} suffix={m.suffix} /></dd>
                 <dd className="mt-2 text-xs leading-snug text-muted sm:text-sm">{m.label}</dd>
               </div>
             ))}
           </dl>
         </div>
         <div className="hero-rise relative mx-auto w-full max-w-md lg:max-w-none" style={{ animationDelay: '150ms' }}>
+          <div className="float-slow">
           <HeroArt className="h-auto w-full" />
+          </div>
           <div className="card shadow-luxe absolute bottom-6 left-0 hidden px-5 py-4 sm:block lg:-left-6">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-accent">Объект недели</p>
             <p className="font-display mt-1 text-xl font-semibold">Пентхаус на Пресне</p>
@@ -270,6 +284,26 @@ function Hero() {
       </div>
     </section>
   )
+}
+
+function handleTiltMove(e: ReactMouseEvent<HTMLElement>) {
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  const px = (e.clientX - r.left) / r.width
+  const py = (e.clientY - r.top) / r.height
+  el.style.setProperty('--mx', `${px * 100}%`)
+  el.style.setProperty('--my', `${py * 100}%`)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const rx = (0.5 - py) * 10
+  const ry = (px - 0.5) * 12
+  el.classList.add('is-tilting')
+  el.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`
+}
+
+function handleTiltLeave(e: ReactMouseEvent<HTMLElement>) {
+  const el = e.currentTarget
+  el.classList.remove('is-tilting')
+  el.style.transform = ''
 }
 
 /* ---------------- Catalog ---------------- */
@@ -395,7 +429,11 @@ function Catalog({ onOpen, onBook }: { onOpen: (p: Property) => void; onBook: (p
             {filtered.map((p, i) => (
               <li key={p.id}>
                 <Reveal delay={(i % 3) * 90} className="h-full">
-                  <article className="card card-hover group flex h-full flex-col overflow-hidden">
+                  <article
+                      className="card card-hover tilt group relative flex h-full flex-col overflow-hidden"
+                      onMouseMove={handleTiltMove}
+                      onMouseLeave={handleTiltLeave}
+                    >
                     <button
                       type="button"
                       onClick={() => onOpen(p)}
@@ -444,6 +482,7 @@ function Catalog({ onOpen, onBook }: { onOpen: (p: Property) => void; onBook: (p
                         </div>
                       </div>
                     </div>
+                      <span className="tilt-glare" aria-hidden="true" />
                   </article>
                 </Reveal>
               </li>
@@ -771,7 +810,7 @@ function validate(f: FormState): Errors {
   return e
 }
 
-function Contact({ prefill }: { prefill: BookingPrefill | null }) {
+function Contact({ prefill, onSuccess }: { prefill: BookingPrefill | null; onSuccess?: () => void }) {
   const [form, setForm] = useState<FormState>({ name: '', contact: '', interest: '', comment: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [submitted, setSubmitted] = useState(false)
@@ -798,7 +837,10 @@ function Contact({ prefill }: { prefill: BookingPrefill | null }) {
     setTouched(true)
     const errs = validate(form)
     setErrors(errs)
-    if (Object.keys(errs).length === 0) setSubmitted(true)
+    if (Object.keys(errs).length === 0) {
+      setSubmitted(true)
+      onSuccess?.()
+    }
   }
 
   return (
@@ -1025,7 +1067,12 @@ export default function App() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-page text-ink">
+    <div id="page-root" className="min-h-screen bg-page text-ink">
+      <div className="aurora" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <a
         href="#catalog"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2"
@@ -1039,10 +1086,17 @@ export default function App() {
         <Services />
         <Process />
         <Faq />
-        <Contact prefill={prefill} />
+        <Contact
+          prefill={prefill}
+          onSuccess={() => {
+            const form = document.getElementById('contact')
+            window.setTimeout(() => explodeFromElement(form?.querySelector('[role="status"]') ?? form), 120)
+          }}
+        />
       </main>
       <Footer />
       {selected && <PropertyModal property={selected} onClose={closeModal} onBook={book} />}
+      <ExplosionCanvas />
     </div>
   )
 }
