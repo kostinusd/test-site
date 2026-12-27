@@ -185,7 +185,6 @@ export function HeroArt({ className }: { className?: string }) {
         <path d="M96 600 V330 L176 300 V600 Z" className="art-building-2" strokeWidth="1.6" />
         <path d="M384 600 V290 L470 320 V600 Z" className="art-building-2" strokeWidth="1.6" />
         {/* main building */}
-        <rect x="170" y="190" width="220" height="410" className="art-building" strokeWidth="1.8" />
         <rect x="156" y="176" width="248" height="16" className="art-building-2" strokeWidth="1.6" />
         <path d="M226 176 V150 H334 V176" className="art-building" strokeWidth="1.6" />
         {Array.from({ length: 8 }).map((_, r) =>
